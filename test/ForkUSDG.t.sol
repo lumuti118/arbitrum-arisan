@@ -9,6 +9,7 @@ interface VmF {
     function load(address, bytes32) external returns (bytes32);
     function warp(uint256) external;
     function envOr(string calldata, bool) external returns (bool);
+    function skip(bool) external;
 }
 interface IERC20M is IERC20 {
     function approve(address, uint256) external returns (bool);
@@ -38,7 +39,7 @@ contract ForkUSDGTest {
         revert("balance slot not found");
     }
     function testFullCircleOnRealTestUSDGFork() public {
-        if (!vm.envOr("FORK", false)) return;
+        vm.skip(!vm.envOr("FORK", false));
         vm.createSelectFork("https://sepolia-rollup.arbitrum.io/rpc");
         IERC20M usdg = IERC20M(USDG_SEPOLIA);
         require(keccak256(bytes(usdg.symbol())) == keccak256("USDG"), "symbol");
