@@ -1,0 +1,24 @@
+1
+00:00:00,000 --> 00:00:15,084
+Mariana took the pot, then stopped paying. Rafael still received the full five hundred U S D G. No organizer touched the money. This is Arisan, a savings circle with no custodian.
+
+2
+00:00:15,084 --> 00:00:32,526
+In Jakarta it is arisan. In São Paulo, consórcio. Five people save together, one takes the pot each week. The failures are always the same: the organizer disappears, the order is rigged, or an early winner ghosts.
+
+3
+00:00:32,526 --> 00:00:43,368
+So the contract holds the money. Joining means posting a bond of one contribution, and committing a sealed secret in the same transaction.
+
+4
+00:00:43,368 --> 00:00:57,509
+Then everyone reveals. The payout order is shuffled from all five secrets together, so nobody, organizer included, can predict it or rig it. Refusing to reveal cannot stall the circle.
+
+5
+00:00:57,509 --> 00:01:15,893
+Contribute, and it pays itself. Anyone can trigger the payout. A defaulter's bond covers the pot once, and if they default again, the shortfall is reported honestly, not hidden. There is no owner withdraw in the code at all.
+
+6
+00:01:15,893 --> 00:01:38,520
+Twenty Foundry tests pass, including attack tests, plus a full circle against the real Paxos test U S D G on an Arbitrum Sepolia fork. This is baseline version zero from December. The factory, insurance pool, gasless contributions and Portuguese and Bahasa interface are the February buildathon upgrade.
+
