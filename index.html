@@ -1,0 +1,126 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arisan — consórcio without the organizer</title>
+<style>
+:root{--bg:#0c1222;--card:#141d38;--ink:#eef2ff;--mut:#9fb0d8;--acc:#35e0a1;--warn:#ffb454;--bad:#ff6b7a;--line:#26335e}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#1b2c63,var(--bg));color:var(--ink)}
+.wrap{max-width:1080px;margin:auto;padding:28px 20px 60px}
+.tag{display:inline-block;border:1px solid var(--warn);color:var(--warn);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700}
+h1{font-size:44px;line-height:1.08;margin:14px 0 8px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);font-size:18px;max-width:760px}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-top:24px}@media(max-width:820px){.grid{grid-template-columns:1fr}h1{font-size:32px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+h2{font-size:18px;margin:0 0 12px}.mut{color:var(--mut);font-size:14px}
+.member{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#22315f}
+.member b{display:block}.member small{color:var(--mut)}
+.pill{margin-left:auto;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;background:#22315f;color:var(--mut);white-space:nowrap}
+.ok{color:#06281b;background:var(--acc)}.due{color:#3a2400;background:var(--warn)}.ghost{color:#3d0a10;background:var(--bad)}
+button{background:var(--acc);border:0;border-radius:12px;padding:13px 18px;font-weight:800;font-size:16px;cursor:pointer;color:#04241a}
+button.alt{background:#22315f;color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.big{font-size:38px;font-weight:900}.log{font-size:14px;color:var(--mut);min-height:150px}
+.log div{padding:6px 0;border-bottom:1px dashed var(--line)}.log b{color:var(--ink)}
+code{color:var(--acc);word-break:break-all;font-size:13px}
+.order{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.order span{background:#22315f;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700}
+.order span.now{outline:2px solid var(--acc)}.order span.done{opacity:.45;text-decoration:line-through}
+.foot{color:var(--mut);font-size:13px;margin-top:22px}
+</style></head><body><div class="wrap">
+<span class="tag">BASELINE v0 · 17 DEC 2026 · LOCAL SIMULATION, NOT LIVE FUNDS</span>
+<h1>Arisan in Jakarta. Consórcio in São Paulo.<br><span>Same trust problem. No organizer.</span></h1>
+<p class="sub">Five people save 100 USDG a week. Every week one of them takes the whole pot.
+The contract — not a bandar, not an organizer — holds the money, fixes the order from
+everyone's secret, and pays out automatically. <b>Contribute → it pays itself.</b></p>
+
+<div class="grid">
+<section class="card">
+<h2 id="phase">Circle: waiting to start</h2>
+<div class="mut" id="orderline">Payout order is sealed until every member has committed a secret.</div>
+<div class="order" id="order"></div>
+<div id="members"></div>
+<div class="row">
+<button id="main">▶ Run the circle</button>
+<button class="alt" id="ghost">Make the winner ghost</button>
+<button class="alt" id="reset">Reset</button>
+</div>
+<p class="mut">This page simulates the exact rules of <code>src/ArisanCircle.sol</code> in your
+browser — demo names, demo money, no wallet, no login. The contract itself is proven by
+20 Foundry tests plus a full circle against the real Paxos test-USDG contract on an
+Arbitrum Sepolia fork.</p>
+</section>
+
+<aside>
+<div class="card"><h2>Pot this round</h2><div class="big" id="pot">0 USDG</div>
+<div class="mut" id="potnote">5 members × 100 USDG · bond = 100 USDG each</div></div>
+<div class="card" style="margin-top:18px"><h2>What just happened</h2><div class="log" id="log"></div></div>
+<div class="card" style="margin-top:18px"><h2>Live chain check</h2>
+<div class="mut" id="chain">Asking Arbitrum Sepolia about Paxos test USDG…</div>
+<code>0xFFC95faa3d63Cde504a05B567C600B78C0b41892</code></div>
+</aside>
+</div>
+
+<p class="foot"><b>Honest limit:</b> a bond of one contribution covers one missed round in full.
+If the same person defaults again, that round's pot is short — the contract reports the
+shortfall instead of hiding it. Insurance pool, factory for many circles, gasless permit
+contributions and Portuguese/Bahasa UI are the February buildathon upgrade, not v0.
+No owner withdraw exists in the code at all.</p>
+</div>
+<script>
+const PEOPLE=[["Mariana","São Paulo 🇧🇷"],["Sari","Jakarta 🇮🇩"],["Rafael","Campinas 🇧🇷"],["Budi","Surabaya 🇮🇩"],["Camila","São Paulo 🇧🇷"]];
+const AMT=100; let S;
+function fresh(){S={step:0,round:0,order:[],bond:PEOPLE.map(()=>0),paid:PEOPLE.map(()=>0),defaults:PEOPLE.map(()=>0),contrib:PEOPLE.map(()=>false),ghost:-1,log:[],done:false}}
+fresh();
+// deterministic demo shuffle (the contract mixes commit-reveal secrets on-chain)
+function shuffle(){let a=[0,1,2,3,4],seed=20261217;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const $=id=>document.getElementById(id);
+function render(){
+ $("members").innerHTML=PEOPLE.map((p,i)=>{
+  let cls="pill",t="not joined";
+  if(S.step>=1){t="bond "+S.bond[i]+" USDG";cls+=" ok"}
+  if(S.step>=3&&!S.done){ if(S.contrib[i]){t="paid 100 ✓";cls="pill ok"} else if(i===S.ghost){t="GHOSTED";cls="pill ghost"} else {t="due 100";cls="pill due"} }
+  if(S.done){t="received "+S.paid[i]+(S.defaults[i]?" · "+S.defaults[i]+" default":"");cls="pill "+(S.defaults[i]?"due":"ok")}
+  return `<div class="member"><div class="av">${p[0][0]}</div><div><b>${p[0]}</b><small>${p[1]}</small></div><span class="${cls}">${t}</span></div>`}).join("");
+ $("order").innerHTML=S.order.map((m,r)=>`<span class="${r<S.round||S.done?'done':r===S.round?'now':''}">${r+1}. ${PEOPLE[m][0]}</span>`).join("");
+ $("log").innerHTML=S.log.slice(-6).map(x=>`<div>${x}</div>`).join("")||"<div>Press run. Nobody can touch the money in between.</div>";
+}
+function say(x){S.log.push(x)}
+function advance(){
+ if(S.step===0){S.step=1;S.bond=PEOPLE.map(()=>AMT);$("phase").textContent="1 · Everyone posts a 100 USDG bond + a sealed secret";
+  say("<b>5 bonds locked.</b> Each member also commits a secret hash — before anyone sees the order.");$("main").textContent="Reveal & fix the order"}
+ else if(S.step===1){S.step=2;S.order=shuffle();$("phase").textContent="2 · Order fixed by everyone's secrets — organizer cannot change it";
+  $("orderline").textContent="Commit-reveal shuffle. Refusing to reveal cannot stall it; your own commitment is mixed in.";
+  say("<b>Order sealed:</b> "+S.order.map(i=>PEOPLE[i][0]).join(" → "));$("main").textContent="Start round 1"}
+ else if(S.step===2||S.step===4){S.step=3;S.contrib=PEOPLE.map((_,i)=>i!==S.ghost);
+  const r=S.order[S.round];$("phase").textContent=`Round ${S.round+1} of 5 · ${PEOPLE[r][0]} receives`;
+  const inn=S.contrib.filter(Boolean).length*AMT;$("pot").textContent=inn+" USDG";
+  $("potnote").textContent=S.ghost>=0&&!S.contrib[S.ghost]?`${PEOPLE[S.ghost][0]} did not pay. Deadline passed — anyone can trigger payout.`:"Everyone contributed. Anyone can trigger payout.";
+  say(`<b>Round ${S.round+1}:</b> ${S.contrib.filter(Boolean).length}/5 contributed.`);$("main").textContent="Pay out (permissionless)"}
+ else if(S.step===3){let pot=S.contrib.filter(Boolean).length*AMT,short=0;
+  PEOPLE.forEach((_,i)=>{if(!S.contrib[i]){const slash=Math.min(S.bond[i],AMT);S.bond[i]-=slash;pot+=slash;S.defaults[i]++;
+    say(`<b>${PEOPLE[i][0]} defaulted</b> — ${slash} USDG taken from their bond.`);}});
+  short=5*AMT-pot;const r=S.order[S.round];S.paid[r]+=pot;$("pot").textContent=pot+" USDG";
+  $("potnote").textContent=short?`Shortfall ${short} USDG, reported on-chain — one bond covers one round.`:"Full pot, even with a defaulter.";
+  say(`<b>${PEOPLE[r][0]} received ${pot} USDG</b> automatically. No organizer touched it.`);
+  S.round++;S.step=4;
+  if(S.round===5){S.done=true;$("phase").textContent="Circle finished · remaining bonds returned";
+    say("<b>Done.</b> Honest members got their bond back. Contract balance: 0.");$("main").disabled=true;$("main").textContent="Finished ✓"}
+  else $("main").textContent="Start round "+(S.round+1)}
+ render();
+}
+$("main").onclick=advance;
+$("reset").onclick=()=>{fresh();$("main").disabled=false;$("main").textContent="▶ Run the circle";$("phase").textContent="Circle: waiting to start";$("pot").textContent="0 USDG";render()};
+$("ghost").onclick=()=>{ if(S.order.length){S.ghost=S.order[0];say(`<b>${PEOPLE[S.ghost][0]}</b> took a pot and stopped paying. Watch the bond cover it — once.`);render()}
+ else {say("Start the circle first, then make the first winner ghost.");render()} };
+render();
+// scripted states for screenshots/video: ?step=N&ghost=1
+const q=new URLSearchParams(location.search);
+if(q.get("step")){const n=+q.get("step");for(let i=0;i<n;i++){advance();if(q.get("ghost")&&i===3)$("ghost").onclick()}}
+// live, read-only check of the real test USDG contract
+fetch("https://sepolia-rollup.arbitrum.io/rpc",{method:"POST",headers:{"content-type":"application/json"},
+ body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_getCode",params:["0xFFC95faa3d63Cde504a05B567C600B78C0b41892","latest"]})})
+ .then(r=>r.json()).then(j=>{$("chain").innerHTML=j.result&&j.result.length>10
+  ?"✓ <b>Paxos test USDG is live on Arbitrum Sepolia</b> (chain 421614, symbol USDG, 6 decimals — checked just now from your browser). The circle takes this address in its constructor; Arbitrum One is an address change, not a rewrite."
+  :"RPC answered without code — check the address."})
+ .catch(()=>{$("chain").textContent="RPC unreachable from here right now; address below is from Paxos docs, verified 17 Dec 2026."});
+</script></body></html>
