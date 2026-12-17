@@ -105,7 +105,7 @@ function advance(){
   S.round++;S.step=4;
   if(S.round===5){S.done=true;$("phase").textContent="Circle finished · remaining bonds returned";
     say("<b>Done.</b> Honest members got their bond back. Contract balance: 0.");$("main").disabled=true;$("main").textContent="Finished ✓"}
-  else $("main").textContent="Start round "+(S.round+1)}
+  else {$("phase").textContent=`Round ${S.round} paid · next: ${PEOPLE[S.order[S.round]][0]}`;$("main").textContent="Start round "+(S.round+1)}}
  render();
 }
 $("main").onclick=advance;
