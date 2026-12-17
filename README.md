@@ -107,10 +107,10 @@ FORK=1 forge test --match-contract ForkUSDG -vv # full circle vs REAL test USDG
 **Not deployed live as of 17 Dec 2026, and here is exactly why:** the testnet
 wallet available to this project (`0xB78d5c90872bcAa1f5A10F2e44320C94C157FbAd`)
 holds **0 ETH on Arbitrum Sepolia and 0 on Ethereum Sepolia** (checked live).
-Public Arbitrum Sepolia faucets (QuickNode, Alchemy, Chainlink) require an
-interactive browser session with login/captcha, which this build environment
-cannot complete, and the project runs on a strict $0 budget — no purchased gas,
-no KYC. `script/Deploy.s.sol` is ready and defaults to real test USDG; deploy
+The public Arbitrum Sepolia faucets checked (QuickNode, Alchemy, Chainlink)
+are interactive web flows, and this build environment has no live browser
+session to complete one; the project also runs on a strict $0 budget — no
+purchased gas, no KYC. `script/Deploy.s.sol` is ready and defaults to real test USDG; deploy
 is the first February task once faucet gas lands, and the address and
 transaction will be published here then. No address is claimed before that.
 
